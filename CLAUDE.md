@@ -14,7 +14,7 @@ Gherkin features both apps run, Android through [`e2e/`](e2e/README.md), web thr
 ## Where you are running
 
 - **A Jogging session** (GitHub Actions, Ubuntu): your prompt governs and describes the
-  runner. Do only your step; use `./gradlew`. How Jogging works: [`jogging/README.md`](jogging/README.md).
+  runner. Do only your issue, on the branch you're given; use `./gradlew`. How Jogging works: [`jogging/README.md`](jogging/README.md).
 - **Alan's PC, Windows**: Gradle needs `JAVA_HOME` set to Android Studio's JBR
   (`C:\Program Files\Android\Android Studio\jbr`); `gradlew.bat` in PowerShell, `./gradlew`
   in Git Bash.
@@ -129,8 +129,7 @@ from `scripts/icon-source.svg` through `scripts/icon.mjs`; edit the source, run
 
 ## Workflow
 
-Work directly on main: no branches, no PRs. Commit and push each change as you go, once it is
-**done** (see Checks).
+Commit and push each change as you go, once it is **done** (see Checks).
 A user-visible change adds a line under `[Unreleased]` in `CHANGELOG.md` in the same commit.
 Dependabot PRs are merged or closed on GitHub; an update that can't be taken gets an
 `ignore` in `.github/dependabot.yml` with the reason.

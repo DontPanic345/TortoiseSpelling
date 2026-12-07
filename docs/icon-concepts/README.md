@@ -1,7 +1,7 @@
 # Icon concepts
 
 The record of how the app icon was designed (the `icon-redraw` piece,
-[`jogging/specs/icon-redraw.md`](../../jogging/specs/icon-redraw.md)). The images were made
+[the icon-redraw spec](https://github.com/DontPanic345/TortoiseSpelling/blob/09714fa/jogging/specs/icon-redraw.md)). The images were made
 with [Recraft](https://www.recraft.ai/) by `scripts/recraft.mjs`, which keeps every request
 and the units it cost in [`log.json`](log.json). Nothing in either app uses this folder.
 
