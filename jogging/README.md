@@ -1,12 +1,12 @@
 # Jogging
 
 Jogging works through GitHub issues one session at a time, in cold `claude -p` sessions
-with no one watching. An issue Alan labels `jog` is the work. A build session does it on a
+with no one watching. An issue the owner labels `jog` is the work. A build session does it on a
 branch, and the crew opens a PR that closes the issue. An independent review session then
 fixes what it finds and gives the merge verdict, and the crew merges once CI is green.
 
 The support crew, `jogging/jog.mjs`, runs in GitHub Actions beside an emulator: every six
-hours, when Alan labels an issue `jog`, and when he replies to a blocked one. It is built
+hours, when the owner labels an issue `jog`, and when they reply to a blocked one. It is built
 for a budget-conscious user: one session at a time, checks run by the crew rather than by
 sessions, and a budget check before each session. The runner, its secrets and the design
 decisions behind them are in
@@ -27,8 +27,8 @@ planned before it's queued, as several issues.
 
 | Label | Meaning |
 |---|---|
-| `jog` | Queued. The crew only takes an issue whose `jog` label Alan put on. |
-| `jog:blocked` | Waiting on Alan. Put on by the crew. |
+| `jog` | Queued. The crew only takes an issue whose `jog` label the owner put on. |
+| `jog:blocked` | Waiting on the owner. Put on by the crew. |
 | `model:opus` / `model:sonnet` / `model:haiku` | The build session's model. Sonnet by default. |
 | `effort:low` … `effort:max` | The build session's effort. Medium by default. |
 | `release:minor` / `release:patch` | The change should be released. |
@@ -46,7 +46,9 @@ The crew takes the oldest open `jog` issue that isn't blocked or waiting on anot
    moves the issue on to review; a failure goes back to the next build.
 2. **Review.** A second cold session that hasn't seen the build reads the issue, the
    conversation and the PR's diff. It checks:
-   - **Intent:** does the PR do what the issue asks, all of it and nothing else?
+   - **Intent:** what the issue is for, which may have moved on since it was written, and
+     what the PR actually does. Do the two agree, and is the change a benefit to the
+     people who use the app?
    - **Quality:** the code against `CODING_STANDARDS.md` and the existing code's idiom.
    - **Quick fixes:** patches where a larger, better solution is the real fix.
 
@@ -55,11 +57,12 @@ The crew takes the oldest open `jog` issue that isn't blocked or waiting on anot
    - **merge:** the crew runs the Acceptance block, waits for `ci.yml` on the review's last
      push and squash-merges, which closes the issue.
    - **rework:** the crew posts the reasons on the PR and the issue goes back to build.
+     A PR that misses the intent, or doesn't benefit the app's users, gets this.
 3. **Limits.** Two sessions in a row that don't finish (a crash, a timeout, `pending`, a
    failed Acceptance block or red CI), or two reworks, block the issue.
 
-A session that needs Alan reports `blocked`. Either way the crew asks him on the issue and
-puts on `jog:blocked`. His reply on the issue or the PR, or removing the label, puts the
+A session that needs the owner reports `blocked`. Either way the crew asks the owner on the issue and
+puts on `jog:blocked`. Their reply on the issue or the PR, or removing the label, puts the
 work back in the queue where it stopped; closing the issue drops it.
 
 ## How the crew keeps track
@@ -87,16 +90,16 @@ transcript as `runs/*.prompt.md`:
 | review | the issue, the conversation, `GOALS.md`, `CODING_STANDARDS.md`, the PR's diff stat | `prompts/review.md` |
 
 Both also get `prompts/session.md`, the rules every session shares. Each rule lives in
-exactly one of the files in `prompts/`. The conversation is Alan's and the crew's comments
-on the issue and its PR, so it carries his answers, CI failures and the review's reasons
+exactly one of the files in `prompts/`. The conversation is the owner's and the crew's comments
+on the issue and its PR, so it carries the owner's answers, CI failures and the review's reasons
 for a rework. Anyone else's comments are left out, because the repository is public.
 
 ## Files
 
 | File | Written by |
 |---|---|
-| `GOALS.md` | Alan. Sessions read it. |
-| `prompts/*.md` | Alan. The rules sessions follow. |
+| `GOALS.md` | The owner. Sessions read it. |
+| `prompts/*.md` | The owner. The rules sessions follow. |
 | `jog.mjs`, `jog.test.mjs` | The crew and its tests. |
 | `usage.py` | Reads the subscription's usage for the budget check. |
 | `runs/` | The crew and sessions: prompts, transcripts, `result.json`. Not committed. |

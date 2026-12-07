@@ -13,9 +13,9 @@
 // Sessions only commit and push; the crew does every GitHub write. jogging/README.md
 // explains the whole loop.
 //
-// Environment: GH_TOKEN (Alan's token: pushes, PRs and merges, so they trigger ci.yml and
+// Environment: GH_TOKEN (the owner's token: pushes, PRs and merges, so they trigger ci.yml and
 // release.yml; also the sessions' `gh`), BOT_TOKEN (the workflow's own token: comments and
-// labels come from github-actions[bot], so GitHub notifies Alan), CLAUDE_CODE_OAUTH_TOKEN,
+// labels come from github-actions[bot], so GitHub notifies the owner), CLAUDE_CODE_OAUTH_TOKEN,
 // ANDROID_SERIAL.
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
@@ -212,7 +212,7 @@ export const markersOf = (comments) =>
 
 // Where an issue's work stands, from its markers: the step that runs next, and the
 // failures and reworks since it was last blocked. A block resets the counts, because the
-// work goes on only after Alan has answered.
+// work goes on only after the owner has answered.
 export const progress = (markers) => {
     const p = { step: "build", fails: 0, reworks: 0 };
     for (const m of markers) {
@@ -233,33 +233,33 @@ export const progress = (markers) => {
     return p;
 };
 
-// Why the work must wait for Alan, or null while it can go on.
+// Why the work must wait for the owner, or null while it can go on.
 export const limitReached = (p) => {
     if (p.fails >= MAX_FAILS) return `The ${p.step} step ended ${p.fails} times without finishing.`;
     if (p.reworks >= MAX_REWORKS) return `The review sent the work back ${p.reworks} times.`;
     return null;
 };
 
-// Whether the `jog` label was last put on by Alan. Anyone can open an issue on a public
-// repo; only Alan's label makes it work for a session.
+// Whether the `jog` label was last put on by the owner. Anyone can open an issue on a public
+// repo; only the owner's label makes it work for a session.
 export const queuedByOwner = (events) => {
     const last = events.filter((e) => e.event === "labeled" && e.label?.name === LABEL).at(-1);
     return last?.actor?.login === GH_USER;
 };
 
-// The comments a session sees: Alan's and the crew's, on the issue and its PR, oldest
+// The comments a session sees: the owner's and the crew's, on the issue and its PR, oldest
 // first, markers stripped. Anyone else's are dropped, because the repo is public.
 export const conversation = (comments) =>
     comments
         .filter((c) => c.user?.login === GH_USER || c.user?.login === BOT)
         .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
         .map((c) => {
-            const who = c.user.login === GH_USER ? "Alan" : "The crew";
+            const who = c.user.login === GH_USER ? "The owner" : "The crew";
             return `**${who}**, ${c.created_at.slice(0, 16).replace("T", " ")}:\n\n${c.body.replace(MARKER, "").trim()}`;
         })
         .join("\n\n---\n\n");
 
-// Alan's comments since the last block, which answer it.
+// The owner's comments since the last block, which answer it.
 export const repliesSince = (comments, since) =>
     comments.filter((c) => c.user?.login === GH_USER && new Date(c.created_at) > new Date(since));
 
@@ -312,7 +312,7 @@ export const sessionPrompt = (ctx, files) => {
             `. \`CLAUDE.md\` is loaded; this prompt holds Jogging's rules, and the code holds the rest.`,
         `# Issue #${issue.number}: ${issue.title}\n\n${atLevel((issue.body ?? "").trim() || "(No description.)")}`,
     ];
-    if (ctx.conversation) parts.push(`# The conversation so far\n\nAlan's and the crew's comments on the issue and its PR. Act on Alan's.\n\n${atLevel(ctx.conversation, 3)}`);
+    if (ctx.conversation) parts.push(`# The conversation so far\n\nThe owner's and the crew's comments on the issue and its PR. Act on the owner's.\n\n${atLevel(ctx.conversation, 3)}`);
     if (ctx.conflict) {
         parts.push(
             "# The branch conflicts with main\n\n`origin/main` doesn't merge cleanly into the branch. Merge it first " +
@@ -418,7 +418,7 @@ const readUsage = () => {
     return parseUsage(JSON.parse(out).raw);
 };
 
-// The bot token for comments and labels; Alan's token (`as: "owner"`) for PRs and merges,
+// The bot token for comments and labels; the owner's token (`as: "owner"`) for PRs and merges,
 // whose pushes and PRs must trigger workflows.
 const github = async (method, route, body, { as = "bot" } = {}) => {
     const token = as === "owner" ? process.env.GH_TOKEN : process.env.BOT_TOKEN;
@@ -484,9 +484,9 @@ const threadOf = async (issue, pr) => [
 // Records an outcome on the PR, or on the issue before there is one.
 const record = (where, text, data) => comment(where, text + marker(data));
 
-// Blocks an issue: a comment that asks Alan, and the label that keeps the queue off it.
+// Blocks an issue: a comment that asks the owner, and the label that keeps the queue off it.
 const block = async (issue, step, why) => {
-    await record(issue, `⛔ Waiting on Alan.\n\n${why}\n\nReply here to carry on, or close the issue to drop it.`, {
+    await record(issue, `⛔ Waiting on the owner.\n\n${why}\n\nReply here to carry on, or close the issue to drop it.`, {
         step,
         outcome: "blocked",
     });
@@ -494,7 +494,7 @@ const block = async (issue, step, why) => {
     log(`#${issue} blocked: ${why}`);
 };
 
-// Blocked issues go back in the queue once Alan has replied. Removing the label by hand
+// Blocked issues go back in the queue once the owner has replied. Removing the label by hand
 // does the same.
 const checkReplies = async () => {
     const blocked = (await queuedIssues()).filter((i) => !i.pull_request && labelNames(i).includes(BLOCKED));
@@ -509,7 +509,7 @@ const checkReplies = async () => {
     }
 };
 
-// Pushes the branch. Alan may push to it too, so a rejected push merges his work first.
+// Pushes the branch. The owner may push to it too, so a rejected push merges their work first.
 const pushBranch = (branch) => {
     for (let i = 1; ; i++) {
         try {
@@ -733,7 +733,7 @@ const check = async (issue, head, where) => {
     return ci.state === "red" ? ci.failure : null;
 };
 
-// Opens the issue's PR, as Alan, so its CI runs.
+// Opens the issue's PR, as the owner, so its CI runs.
 const openPr = async (issue, summary) => {
     const pr = await github(
         "POST",

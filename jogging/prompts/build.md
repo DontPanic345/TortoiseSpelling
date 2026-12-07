@@ -1,7 +1,9 @@
 # Build session
 
-The issue is the whole job: build what it asks, to `CODING_STANDARDS.md`, and nothing
-else. If the conversation holds a review's reasons for sending the work back, or a
+The issue is the whole job: build what it is for, to `CODING_STANDARDS.md`, and nothing
+else. Its text can be stale, so read it against the code as it is now; where the wording and
+the purpose part ways, serve the purpose and the people who use the app, and say so in your
+summary. The review judges the PR that way. If the conversation holds a review's reasons for sending the work back, or a
 failure, deal with those first.
 
 1. Build it, with tests.

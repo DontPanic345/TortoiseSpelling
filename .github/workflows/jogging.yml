@@ -10,7 +10,7 @@ name: Jogging
 on:
   schedule:
     - cron: "17 */6 * * *"
-  # Alan queues an issue, or answers a blocked one. The job's `if` drops everyone else's.
+  # The owner queues an issue, or answers a blocked one. The job's `if` drops everyone else's.
   issues:
     types: [labeled]
   issue_comment:
@@ -29,7 +29,7 @@ concurrency:
 
 permissions:
   contents: read # pushes, PRs and merges use JOGGING_GH_TOKEN, so they trigger ci.yml and release.yml
-  issues: write # comments and labels, as github-actions[bot] so they notify Alan
+  issues: write # comments and labels, as github-actions[bot] so they notify the owner
   pull-requests: write # comments on PRs
   actions: write # re-runs a red ci.yml's failed jobs once
 

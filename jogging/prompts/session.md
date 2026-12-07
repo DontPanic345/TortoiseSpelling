@@ -22,10 +22,10 @@ every GitHub write.
 Settle open questions yourself with the issue, the conversation and the goals, and say
 what you chose in your summary.
 
-A **blocker** makes progress impossible: an account, secret or physical action only Alan
+A **blocker** makes progress impossible: an account, secret or physical action only the owner
 can supply, a contradiction between the issue and the goals, or a check that can't pass for
 reasons outside the issue. Push what you have and finish with a `blocked` result. That is
-how you reach Alan: the crew asks him on the issue, and his reply comes to the next
+how you reach the owner: the crew asks the owner on the issue, and their reply comes to the next
 session.
 
 ## Finishing
@@ -35,6 +35,6 @@ session.
    it can give; every session can also give:
    - `{"status": "pending", "note": "<where the next session picks up>"}`: you ran out of
      room. Push what passes its checks first. Two unfinished sessions block the issue.
-   - `{"status": "blocked", "blocker": "<what Alan must supply, in one or two sentences>"}`.
+   - `{"status": "blocked", "blocker": "<what the owner must supply, in one or two sentences>"}`.
 3. Stop as soon as the push lands. The crew runs the issue's Acceptance block and waits for
    `ci.yml`; a failure comes back to the next session.

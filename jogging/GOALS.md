@@ -1,7 +1,7 @@
 # Jogging goals
 
-Jogging's work is the GitHub issues Alan labels `jog`. Use these goals to settle open
-questions and roadblocks without asking Alan. Ask only when no goal decides it, as a
+Jogging's work is the GitHub issues the owner labels `jog`. Use these goals to settle open
+questions and roadblocks without asking the owner. Ask only when no goal decides it, as a
 blocker.
 
 ## Goals, in priority order
@@ -17,7 +17,7 @@ blocker.
    unchanged. Word forms, extra definitions and example sentences are content only.
 5. **Two apps that behave the same.** The web app matches Android feature for feature,
    except where the platform forbids it, and the shared Gherkin specs prove it.
-6. **Free to run.** No paid services. A free tier that needs an account Alan has to
+6. **Free to run.** No paid services. A free tier that needs an account the owner has to
    create is a blocker for that issue only.
 7. **Simple over clever.** Follow `CLAUDE.md`, `CODING_STANDARDS.md` and the existing
    code's idiom.
@@ -51,9 +51,9 @@ it says so, or a goal above requires it.
   chooses. The server stores only push subscriptions and due dates, never words, and
   `PRIVACY.md` says so before push ships. Until push lands, the web app shows "due
   today" on Home.
-- **Icon design is paid.** An exception to goal 6 that Alan approved on 20/10/2026: the
+- **Icon design is paid.** An exception to goal 6 that the owner approved on 20/10/2026: the
   `icon-redraw` piece may spend Recraft API units, up to the 10,000 bought for it.
   Nothing in either app calls Recraft.
 - **Edit after a miss.** A miss undone by a saved edit from review's Edit word is the one
   exception to "a miss is recorded at the first attempt" (goal 4); grading and SM-2 are
-  unchanged. Approved by Alan on 20/10/2026 (`docs/edit-after-miss.md`).
+  unchanged. Approved by the owner on 20/10/2026 (`docs/edit-after-miss.md`).

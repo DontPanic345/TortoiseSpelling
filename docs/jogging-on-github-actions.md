@@ -22,12 +22,12 @@ What's lost: the real Samsung. Keep the S23 for manual checks.
 
 ## How a run goes
 
-1. The schedule (every six hours), a manual dispatch, Alan labelling an issue `jog`, or his
+1. The schedule (every six hours), a manual dispatch, the owner labelling an issue `jog`, or their
    comment on a blocked issue starts the job. The `jogging` concurrency group never runs
    two at once.
 2. The job checks out with `JOGGING_GH_TOKEN`, installs Claude Code (pinned), Java, Node
    and the e2e packages, boots an API 34 emulator and runs `node jogging/jog.mjs run`.
-3. The crew puts blocked issues Alan has answered back in the queue, then loops: pick the
+3. The crew puts blocked issues the owner has answered back in the queue, then loops: pick the
    next issue, check the deadline and the budget (`usage.py`), run its build or review
    session on its branch, check the result and record it as a comment.
 4. It stops on a budget stop, after 250 minutes (no new session), when the queue is empty
@@ -40,25 +40,26 @@ What's lost: the real Samsung. Keep the S23 for manual checks.
 
 - **Issues are the work, and PRs carry it** (06/12/2026). The old loop kept pieces, steps,
   specs, briefs, a model check and a log in `state.json`, `jogging/specs/` and `LOG.md`,
-  and committed its state to `main`. An issue is now the brief, Alan's `jog` label is the
+  and committed its state to `main`. An issue is now the brief, the owner's `jog` label is the
   go-ahead and the model choice, and the PR is where the work is checked and merged.
 - **The review gives the merge verdict.** A cold session that hasn't seen the build checks
-  intent, quality and quick fixes, fixes what it finds, and sends what it doesn't fix to
-  the Ideas issue. The crew merges only on its `merge` and green CI.
+  intent, quality and quick fixes. Intent is the issue's purpose and the PR's effect, and
+  whether they agree and help the app's users, not the issue's wording, which can go
+  stale. It fixes what it finds, and sends what it doesn't fix to the Ideas issue. The crew merges only on its `merge` and green CI.
 - **No state file.** Every outcome is a crew comment with a hidden marker, and the crew
   reads only github-actions[bot]'s markers, so a stranger's comment can't move an issue
   on. Nothing is committed to `main` but merges and the release bump.
-- **Only Alan's label queues work.** Anyone can open an issue on a public repo. The crew
-  checks who last put the `jog` label on, and a session sees only Alan's and the crew's
+- **Only the owner's label queues work.** Anyone can open an issue on a public repo. The crew
+  checks who last put the `jog` label on, and a session sees only the owner's and the crew's
   comments.
 - **The crew does every GitHub write.** Sessions commit and push their branch; the crew
   opens PRs, comments, labels and merges. PRs and merges use `JOGGING_GH_TOKEN`, because
   ones made with the workflow's own token don't trigger `ci.yml` or the `push` workflows on
   `main`. Comments and labels use the workflow's token, so they come from
-  github-actions[bot] and notify Alan on GitHub Mobile.
+  github-actions[bot] and notify the owner on GitHub Mobile.
 - **Every session that doesn't finish counts,** crashes and timeouts included; two in a
   row block the issue, and so do two reworks. A block resets the counts, because the work
-  goes on only after Alan's answer. A cancelled run never gets that far, so cancelling
+  goes on only after the owner's answer. A cancelled run never gets that far, so cancelling
   doesn't count.
 - **Each session has a 90-minute timeout,** and no session starts after 250 minutes, so the
   crew always records the last one before the 345-minute job limit.
@@ -71,7 +72,7 @@ What's lost: the real Samsung. Keep the S23 for manual checks.
 - **The crew writes every prompt** (on stdin, saved as `runs/*.prompt.md`), from the
   issue, the conversation and the `jogging/prompts/` files for its step.
 - **The crew bumps the version, once per queue.** A release waits until no `jog` issue is
-  left, and a release per issue would ship more often than Alan wants (20/10/2026).
+  left, and a release per issue would ship more often than the owner wants (20/10/2026).
 - **Claude Code is pinned** (`@anthropic-ai/claude-code@2.1.301`): the crew reads its
   stream-json output (the `init` frame's model and permission mode), and model aliases
   move between versions: in 2.1.292 `haiku` meant Haiku 4.5, which gets no auto mode.
