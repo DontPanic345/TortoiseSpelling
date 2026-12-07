@@ -1,86 +1,110 @@
 # Jogging
 
-Jogging works through The Work (`docs/todo.md` and the design docs it links) one step at a
-time, in cold `claude -p` sessions, with no one watching. The support crew,
-`jogging/jog.mjs`, runs in GitHub Actions every six hours beside an emulator. It picks the
-next step, checks the budget, builds the session's prompt, starts the session on the
-model and effort the step names, checks the result, and records it. The runner, its
-secrets and the design decisions behind them are in
+Jogging works through GitHub issues one session at a time, in cold `claude -p` sessions
+with no one watching. An issue Alan labels `jog` is the work. A build session does it on a
+branch, and the crew opens a PR that closes the issue. An independent review session then
+fixes what it finds and gives the merge verdict, and the crew merges once CI is green.
+
+The support crew, `jogging/jog.mjs`, runs in GitHub Actions beside an emulator: every six
+hours, when Alan labels an issue `jog`, and when he replies to a blocked one. It is built
+for a budget-conscious user: one session at a time, checks run by the crew rather than by
+sessions, and a budget check before each session. The runner, its secrets and the design
+decisions behind them are in
 [`docs/jogging-on-github-actions.md`](../docs/jogging-on-github-actions.md).
 
-It is built for a budget-conscious user: one session per step, the fewest tokens that do
-the step well, and checks run by the crew rather than by sessions.
+## Writing an issue
 
-## Pieces and steps
+The issue is the whole brief. A session sees its title and body, the conversation on it
+and on its PR, the goals and `CODING_STANDARDS.md`, and nothing else. Larger work is
+planned before it's queued, as several issues.
 
-A **piece** is one item of The Work. It goes through these steps:
+- Say what to build and why, with whatever design it needs.
+- An optional `## Acceptance` section holds a `bash` block the crew runs on the branch
+  after the session: only what `ci.yml` can't run, such as a release build, the release
+  smoke or a grep.
+- GitHub's **blocked by** links order the work: an issue waits while one that blocks it is
+  still open.
 
-| Step | Phase | What it does |
-|---|---|---|
-| `spec` | 1 | Writes `specs/<piece>.md`, a brief per step in `specs/<piece>/`, and the steps in `state.json` |
-| `spec-review` | 1 | Reviews the spec and briefs as their sessions will read them, and fixes them |
-| `build-N` | 2 | Builds what its brief says |
-| `review` | 2 | Reviews the whole piece's diff, fixes what's substantive |
+| Label | Meaning |
+|---|---|
+| `jog` | Queued. The crew only takes an issue whose `jog` label Alan put on. |
+| `jog:blocked` | Waiting on Alan. Put on by the crew. |
+| `model:opus` / `model:sonnet` / `model:haiku` | The build session's model. Sonnet by default. |
+| `effort:low` … `effort:max` | The build session's effort. Medium by default. |
+| `release:minor` / `release:patch` | The change should be released. |
+| `ideas` | The one Ideas issue, where reviews post what they didn't fix. |
 
-Every spec is written before any build starts. Then the crew opens one issue listing
-every pending build and review step's model and effort, and those pieces' builds wait
-until Alan answers it: a line per change, such as `speak-word/build-2 opus high`, or
-closing the issue to keep them all. The crew applies the lines, says what it changed and
-what it couldn't read, and marks the pieces `modelsChecked`. Builds also wait for the
-pieces they depend on. A finished piece is removed from `state.json`, and its spec and briefs from `specs/`. Git
-history keeps them.
+The review always runs on Opus at medium effort.
+
+## How an issue goes
+
+The crew takes the oldest open `jog` issue that isn't blocked or waiting on another one.
+
+1. **Build.** The session works on the branch `jog/<issue>`, with `main` merged in, then
+   commits and pushes and writes `runs/result.json`. The crew opens the PR (`Closes
+   #<issue>`) if there isn't one, runs the Acceptance block and waits for `ci.yml`. Green
+   moves the issue on to review; a failure goes back to the next build.
+2. **Review.** A second cold session that hasn't seen the build reads the issue, the
+   conversation and the PR's diff. It checks:
+   - **Intent:** does the PR do what the issue asks, all of it and nothing else?
+   - **Quality:** the code against `CODING_STANDARDS.md` and the existing code's idiom.
+   - **Quick fixes:** patches where a larger, better solution is the real fix.
+
+   It fixes what it finds and pushes. A significant problem it doesn't fix becomes an idea,
+   which the crew posts on the Ideas issue. Its verdict:
+   - **merge:** the crew runs the Acceptance block, waits for `ci.yml` on the review's last
+     push and squash-merges, which closes the issue.
+   - **rework:** the crew posts the reasons on the PR and the issue goes back to build.
+3. **Limits.** Two sessions in a row that don't finish (a crash, a timeout, `pending`, a
+   failed Acceptance block or red CI), or two reworks, block the issue.
+
+A session that needs Alan reports `blocked`. Either way the crew asks him on the issue and
+puts on `jog:blocked`. His reply on the issue or the PR, or removing the label, puts the
+work back in the queue where it stopped; closing the issue drops it.
+
+## How the crew keeps track
+
+There is no state file. Each outcome the crew records is a comment on the PR (or on the
+issue before there is one) ending in a hidden marker, such as
+`<!-- jog {"step":"build","outcome":"done"} -->`. The crew reads only its own comments
+(github-actions[bot]) for markers, and works out the next step and the counts from them.
+Sessions only commit and push; the crew does every GitHub write.
+
+## Releases
+
+Once no `jog` issue is left, the crew looks at the issues closed since the last `release:`
+commit on `main`. If any had a `release:*` label, it runs `scripts/bump-version.mjs` once
+at the largest level and pushes to `main`, and `release.yml` publishes the build.
 
 ## What a session gets
 
 The crew writes each session's whole prompt, passes it on stdin and saves it beside the
-transcript as `runs/*.prompt.md`. Each prompt has the step's brief (or, in phase 1, what
-to read), the last attempt's failure and Alan's reply if there are any, then the material
-the kind of step needs:
+transcript as `runs/*.prompt.md`:
 
-| Kind | Material | Rules |
+| Step | Material | Rules |
 |---|---|---|
-| spec | `GOALS.md`, the piece's docs to read | `prompts/spec.md` |
-| spec-review | `GOALS.md` | `prompts/spec-review.md`, `prompts/spec.md` |
-| build | the goals (without the decisions), `CODING_STANDARDS.md` | `prompts/build.md` |
-| review | `GOALS.md`, `CODING_STANDARDS.md`, the diff stat since `baseSha`, the whole spec | `prompts/review.md` |
+| build | the issue, the conversation, the goals (without the decisions), `CODING_STANDARDS.md` | `prompts/build.md` |
+| review | the issue, the conversation, `GOALS.md`, `CODING_STANDARDS.md`, the PR's diff stat | `prompts/review.md` |
 
-All four also get the piece's log entries and `prompts/session.md`, the rules every
-session shares. The files in `prompts/` are written to the session, and each rule lives
-in exactly one of them. A brief carries every part of the design its step needs, so a
-build session never reads the spec.
-
-## How a step counts
-
-A session commits and pushes its work and a `LOG.md` entry, then reports `done`,
-`pending` or `blocked` in `runs/result.json`. Only the crew changes a step's status:
-
-- A phase 2 `done` counts once the brief's `## Acceptance` block passes when the crew runs
-  it, and `ci.yml` is green on the session's last push. A red run has its failed jobs
-  re-run once first, and a pass on the rerun is noted on the log issue as a flake. A
-  failure goes back to the next attempt, with the failing step's log and the run's
-  artifacts to download.
-- Two unfinished attempts block the step. A `blocked` result, or a brief that's missing,
-  blocks the piece. The crew opens an issue for it, and Alan's reply or closing the issue
-  unblocks it.
-- When a piece with a `release` (`minor` or `patch`) is done, the crew records it in
-  `state.json`'s `release`, the larger level winning. Once the whole queue is done it runs
-  `scripts/bump-version.mjs` once with that level and pushes, and `release.yml` publishes
-  the build.
+Both also get `prompts/session.md`, the rules every session shares. Each rule lives in
+exactly one of the files in `prompts/`. The conversation is Alan's and the crew's comments
+on the issue and its PR, so it carries his answers, CI failures and the review's reasons
+for a rework. Anyone else's comments are left out, because the repository is public.
 
 ## Files
 
 | File | Written by |
 |---|---|
 | `GOALS.md` | Alan. Sessions read it. |
-| `state.json` | The crew: statuses, attempts, failures, blockers, replies, `baseSha`, the model check, `modelsChecked` and the queued `release`. Spec and spec-review sessions write their piece's `steps` and `release`. Alan sets `enabled`. |
-| `LOG.md` | Every session appends one entry. Rolled when finished pieces are removed; earlier entries are in git history. |
-| `specs/<piece>.md`, `specs/<piece>/<step>.md` | Phase 1 sessions. Build sessions correct them when they turn out wrong. |
 | `prompts/*.md` | Alan. The rules sessions follow. |
+| `jog.mjs`, `jog.test.mjs` | The crew and its tests. |
+| `usage.py` | Reads the subscription's usage for the budget check. |
 | `runs/` | The crew and sessions: prompts, transcripts, `result.json`. Not committed. |
 
 ## Considered and declined
 
-- **Splitting the review into a finding session and a fixing session.** One review per
-  piece has been plenty, and reviewers have judged well what is substantive. The reviewer
+- **Splitting the review into a finding session and a fixing session.** The reviewer
   already holds the context and is best placed to make the fixes. Handing a list over to
   another session would cost a cold start for no gain.
+- **Planning sessions that write issues.** Larger work is planned before it's queued, so
+  every session is one issue's build or review.

@@ -11,27 +11,30 @@
 - Anyone signed in to GitHub can read your transcript for seven days. Never print secrets
   or the environment.
 
+## The branch
+
+Work on the branch that is checked out, and push it with `git push origin HEAD`. Never
+push to `main`, and never open, comment on, label or merge issues and PRs: the crew does
+every GitHub write.
+
 ## Open questions and blockers
 
-Settle open questions yourself with the goals and the spec, and note the choice in the
-spec or the log.
+Settle open questions yourself with the issue, the conversation and the goals, and say
+what you chose in your summary.
 
-A **blocker** makes progress on the piece impossible: an account, secret or physical
-action only Alan can supply, a contradiction between goals, or a check that can't pass for
-reasons outside the piece. Log it, push, and finish with a `blocked` result. That result
-is how you reach Alan: the crew opens an issue for it, and his reply comes to the next
+A **blocker** makes progress impossible: an account, secret or physical action only Alan
+can supply, a contradiction between the issue and the goals, or a check that can't pass for
+reasons outside the issue. Push what you have and finish with a `blocked` result. That is
+how you reach Alan: the crew asks him on the issue, and his reply comes to the next
 session.
 
 ## Finishing
 
-1. Append to `jogging/LOG.md`: `## <YYYY-MM-DD HH:MM> <piece>/<step> (<model>)` and two
-   or three lines on the outcome.
-2. Commit everything with a message naming the piece and step, and push. The crew owns
-   every `status` in `state.json`.
-3. Write `jogging/runs/result.json` (not committed), with one of:
-   - `{"status": "done"}`: the step is finished and pushed. Finish as soon as your push
-     lands. For a build or review step the crew then runs the brief's Acceptance block
-     and waits for `ci.yml`, and a failure comes back to the next attempt.
+1. Commit everything and push. Each commit message names the issue (`#<n>`).
+2. Write `jogging/runs/result.json` (not committed). Your step's rules say which results
+   it can give; every session can also give:
    - `{"status": "pending", "note": "<where the next session picks up>"}`: you ran out of
-     room. Push what passes its checks first. Two unfinished attempts block the step.
+     room. Push what passes its checks first. Two unfinished sessions block the issue.
    - `{"status": "blocked", "blocker": "<what Alan must supply, in one or two sentences>"}`.
+3. Stop as soon as the push lands. The crew runs the issue's Acceptance block and waits for
+   `ci.yml`; a failure comes back to the next session.

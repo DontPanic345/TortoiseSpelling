@@ -1,15 +1,20 @@
 name: Jogging
 
-# Runs the Jogging crew (jogging/jog.mjs) beside an emulator: one `claude -p` session per
-# step, until the budget, the deadline or the work runs out. See jogging/PROTOCOL.md.
+# Runs the Jogging crew (jogging/jog.mjs) beside an emulator: one `claude -p` session at a
+# time on the issues labelled `jog`, until the budget, the deadline or the queue runs out.
+# See jogging/README.md.
 #
-# Pause after the current step: push "enabled": false in jogging/state.json.
-# Stop now: cancel the run; the step stays pending and the next run starts it again.
-# Stop the schedule: disable this workflow. The crew disables it itself when The Work is done.
+# Stop now: cancel the run; the session is redone next run.
+# Stop everything: disable this workflow.
 
 on:
   schedule:
     - cron: "17 */6 * * *"
+  # Alan queues an issue, or answers a blocked one. The job's `if` drops everyone else's.
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
   workflow_dispatch:
     inputs:
       command:
@@ -23,9 +28,10 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read # pushes use JOGGING_GH_TOKEN, so they trigger ci.yml and release.yml
-  issues: write # blocker issues and log comments, as github-actions[bot] so they notify Alan
-  actions: write # the crew disables this workflow when The Work is done
+  contents: read # pushes, PRs and merges use JOGGING_GH_TOKEN, so they trigger ci.yml and release.yml
+  issues: write # comments and labels, as github-actions[bot] so they notify Alan
+  pull-requests: write # comments on PRs
+  actions: write # re-runs a red ci.yml's failed jobs once
 
 env:
   CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -35,6 +41,10 @@ env:
 
 jobs:
   jog:
+    if: >-
+      (github.event_name != 'issues' || (github.event.label.name == 'jog' && github.event.sender.login == github.repository_owner)) &&
+      (github.event_name != 'issue_comment' || (github.event.comment.user.login == github.repository_owner &&
+        contains(github.event.issue.labels.*.name, 'jog:blocked')))
     runs-on: ubuntu-latest
     timeout-minutes: 345
     steps:
