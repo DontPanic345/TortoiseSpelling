@@ -9,6 +9,10 @@ GitHub are taken from here; see [Releases](README.md#-releases) for how a versio
 
 ## [Unreleased]
 
+### Changed
+
+- **Copy prompt** now asks for related words from the same word family, such as *curiosity* and *curiously* for *curious*.
+
 ## [0.9.1] - 2026-10-29
 
 ### Changed
